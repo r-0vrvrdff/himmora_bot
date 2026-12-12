@@ -1,16 +1,18 @@
 import telebot
 from telebot.types import InlineKeyboardMarkup, InlineKeyboardButton
 import hashlib
-import os # Добавили для безопасности
+import os
+from flask import Flask, request # Добавили Flask
 
-# Берем токен из переменных окружения сервера (Render)
 TOKEN = os.environ.get('BOT_TOKEN')
-
-if not TOKEN:
-    print("ОШИБКА: Токен не найден! Добавь переменную BOT_TOKEN.")
-    exit()
-
 bot = telebot.TeleBot(TOKEN)
+
+# Создаем фейковый веб-сервер
+app = Flask(__name__)
+
+@app.route('/')
+def index():
+    return "Bot is running!"
 
 @bot.message_handler(commands=['start'])
 def start_message(message):
@@ -27,11 +29,14 @@ def start_message(message):
     markup = InlineKeyboardMarkup()
     btn_bot = InlineKeyboardButton(text="🌐 ПЕРЕЙТИ В БОТА", url="https://t.me/himmoraonebot/app")
     btn_support = InlineKeyboardButton(text="💬 ПОДДЕРЖКА", url="https://t.me/himmoraoneceo")
-    
     markup.add(btn_bot)
     markup.add(btn_support)
 
     bot.send_message(message.chat.id, text, reply_markup=markup, parse_mode='HTML')
 
-print("Бот запущен...")
-bot.infinity_polling()
+# Запускаем бота в отдельном потоке, чтобы он не мешал веб-серверу
+import threading
+threading.Thread(target=bot.infinity_polling).start()
+
+if __name__ == '__main__':
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 5000)))
